@@ -1,6 +1,5 @@
 import React, { useRef, useEffect, useCallback, useState } from "react";
-import { View, StyleSheet, Dimensions, Animated, Pressable, Text, Platform } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View, StyleSheet, Dimensions, Pressable, Platform } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import { GameCanvas } from "@/components/game/GameCanvas";
@@ -10,8 +9,10 @@ import { createInitialState, stepGame, GameState, Controls as ControlsType } fro
 import { useGame } from "@/context/GameContext";
 import { WORLDS, GAME_WIDTH, GAME_HEIGHT } from "@/constants/GameConfig";
 
-const { width: SW, height: SH } = Dimensions.get("window");
-const SCALE = Math.min(SW / GAME_WIDTH, (SH * 0.62) / GAME_HEIGHT);
+const { width: DW, height: DH } = Dimensions.get("window");
+const SW = Math.max(DW, DH);
+const SH = Math.min(DW, DH);
+const SCALE = Math.min(SW / GAME_WIDTH, SH / GAME_HEIGHT);
 
 interface Props {
   onBossMode: (gameState: GameState) => void;
@@ -22,7 +23,6 @@ interface Props {
 export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
   const { selectedWorld, saveData } = useGame();
   const world = WORLDS[selectedWorld] ?? WORLDS[0];
-  const insets = useSafeAreaInsets();
 
   const [gameState, setGameState] = useState<GameState>(() =>
     createInitialState(selectedWorld, saveData.whipLevel, world.theme, world.enemyTypes)
@@ -36,7 +36,6 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
 
   const gameStateRef = useRef(gameState);
   const animRef = useRef<number | null>(null);
-  const lastHpRef = useRef(100);
   const prevHpRef = useRef(100);
 
   gameStateRef.current = gameState;
@@ -45,12 +44,10 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
     const ctrl = { ...controlsRef.current };
     const next = stepGame(gameStateRef.current, ctrl);
 
-    // Consume one-shot inputs
     controlsRef.current.jumpConsumed = ctrl.jump;
     controlsRef.current.whipConsumed = ctrl.whip;
     controlsRef.current.shootConsumed = ctrl.shoot;
 
-    // Flash effect on damage
     if (next.player.hp < prevHpRef.current) {
       setFlashEffect(true);
       setTimeout(() => setFlashEffect(false), 120);
@@ -79,7 +76,7 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
     };
   }, [gameLoop]);
 
-  const handleControlsChange = useCallback((ctrl: Omit<ControlsType, "jumpConsumed" | "whipConsumed" | "shootConsumed">) => {
+  const handleControlsChange = useCallback((ctrl: any) => {
     controlsRef.current = { ...controlsRef.current, ...ctrl };
   }, []);
 
@@ -103,28 +100,26 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
     setTimeout(() => { controlsRef.current.shoot = false; }, 60);
   }, []);
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-
   return (
     <View style={[styles.container, { backgroundColor: world.bgColor }]}>
       {/* Pause button */}
-      <View style={[styles.pauseArea, { top: topPad + 48 }]}>
+      <View style={styles.pauseArea}>
         <Pressable onPress={onPause} style={styles.pauseBtn}>
-          <Feather name="pause" size={18} color="#FFF8E7" />
+          <Feather name="pause" size={16} color="#FFF8E7" />
         </Pressable>
       </View>
 
-      {/* Game canvas - centered and scaled */}
+      {/* Centered + scaled game canvas */}
       <View style={styles.canvasWrap}>
-        <View style={{ transform: [{ scale: SCALE }], transformOrigin: "top center" as any }}>
+        <View style={{ transform: [{ scale: SCALE }], transformOrigin: "center center" as any }}>
           <GameCanvas gameState={gameState} worldIndex={selectedWorld} flashEffect={flashEffect} />
         </View>
       </View>
 
-      {/* HUD */}
+      {/* HUD overlaid top */}
       <HUD gameState={gameState} worldIndex={selectedWorld} />
 
-      {/* Controls */}
+      {/* Controls overlaid bottom corners */}
       <Controls
         onControlsChange={handleControlsChange}
         onJumpPress={handleJump}
@@ -143,18 +138,18 @@ const styles = StyleSheet.create({
   canvasWrap: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "flex-start",
-    paddingTop: 60,
+    justifyContent: "center",
   },
   pauseArea: {
     position: "absolute",
-    right: 16,
+    top: 8,
+    right: 14,
     zIndex: 30,
   },
   pauseBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     alignItems: "center",

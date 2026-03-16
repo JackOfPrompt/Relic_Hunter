@@ -1,6 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, Platform } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View, Text, StyleSheet } from "react-native";
 import { GameState } from "@/engine/GameEngine";
 import { WORLDS } from "@/constants/GameConfig";
 
@@ -10,46 +9,40 @@ interface Props {
 }
 
 export function HUD({ gameState, worldIndex }: Props) {
-  const insets = useSafeAreaInsets();
   const world = WORLDS[worldIndex] ?? WORLDS[0];
   const p = gameState.player;
-
   const hpPct = (p.hp / p.maxHp) * 100;
   const hpColor = hpPct > 60 ? "#44FF88" : hpPct > 25 ? "#FFAA00" : "#FF3333";
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-
   return (
-    <View style={[styles.container, { paddingTop: topPad + 6 }]}>
-      {/* Left side: HP and ammo */}
-      <View style={styles.leftPanel}>
-        {/* HP Bar */}
-        <View style={styles.hpRow}>
-          <Text style={styles.label}>HP</Text>
-          <View style={styles.hpBg}>
-            <View style={[styles.hpFill, { width: `${hpPct}%` as any, backgroundColor: hpColor }]} />
-          </View>
-          <Text style={[styles.hpNum, { color: hpColor }]}>{p.hp}</Text>
+    <View style={styles.container}>
+      {/* HP */}
+      <View style={styles.hpSection}>
+        <Text style={styles.label}>HP</Text>
+        <View style={styles.hpBg}>
+          <View style={[styles.hpFill, { width: `${hpPct}%` as any, backgroundColor: hpColor }]} />
         </View>
-        {/* Ammo dots */}
-        <View style={styles.ammoRow}>
-          {Array.from({ length: p.maxAmmo }).map((_, i) => (
-            <View key={i} style={[styles.ammoDot, { backgroundColor: i < p.ammo ? "#FFD700" : "#444" }]} />
-          ))}
-        </View>
+        <Text style={[styles.hpNum, { color: hpColor }]}>{p.hp}</Text>
       </View>
 
-      {/* Center: Coins + Score */}
-      <View style={styles.centerPanel}>
+      {/* Ammo dots */}
+      <View style={styles.ammoRow}>
+        {Array.from({ length: p.maxAmmo }).map((_, i) => (
+          <View key={i} style={[styles.ammoDot, { backgroundColor: i < p.ammo ? "#FFD700" : "#333" }]} />
+        ))}
+      </View>
+
+      {/* Score + Coins center */}
+      <View style={styles.centerSection}>
         <Text style={styles.coinText}>⬡ {gameState.coins}</Text>
         <Text style={styles.scoreText}>{Math.floor(gameState.score).toLocaleString()}</Text>
       </View>
 
-      {/* Right side: Whip stars + Act */}
-      <View style={styles.rightPanel}>
+      {/* Whip level + Act */}
+      <View style={styles.rightSection}>
         <View style={styles.whipRow}>
           {Array.from({ length: 5 }).map((_, i) => (
-            <Text key={i} style={[styles.star, { color: i < p.whipLevel ? "#F5C842" : "#333" }]}>★</Text>
+            <Text key={i} style={[styles.star, { color: i < p.whipLevel ? "#F5C842" : "#2a1800" }]}>★</Text>
           ))}
         </View>
         <View style={[styles.actBadge, { borderColor: world.accentColor }]}>
@@ -65,31 +58,30 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0, left: 0, right: 0,
     flexDirection: "row",
-    alignItems: "flex-start",
-    paddingHorizontal: 12,
-    paddingBottom: 8,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 6,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    gap: 10,
     zIndex: 10,
   },
-  leftPanel: {
-    flex: 1,
-    gap: 4,
-  },
-  hpRow: {
+  hpSection: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
+    flex: 1,
   },
   label: {
     color: "#FFF8E7",
-    fontSize: 10,
+    fontSize: 9,
     fontFamily: "Inter_700Bold",
-    width: 20,
+    width: 16,
   },
   hpBg: {
     flex: 1,
-    height: 8,
-    backgroundColor: "#333",
+    height: 7,
+    backgroundColor: "#2a2a2a",
     borderRadius: 4,
     overflow: "hidden",
   },
@@ -98,56 +90,55 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   hpNum: {
-    fontSize: 10,
+    fontSize: 9,
     fontFamily: "Inter_700Bold",
-    width: 28,
+    width: 24,
     textAlign: "right",
   },
   ammoRow: {
     flexDirection: "row",
-    gap: 3,
-    paddingLeft: 26,
+    gap: 2,
+    alignItems: "center",
   },
   ammoDot: {
-    width: 6,
-    height: 6,
+    width: 5,
+    height: 5,
     borderRadius: 3,
   },
-  centerPanel: {
+  centerSection: {
     alignItems: "center",
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
   },
   coinText: {
     color: "#F5C842",
-    fontSize: 13,
+    fontSize: 11,
     fontFamily: "Inter_700Bold",
   },
   scoreText: {
     color: "#FFF8E7",
-    fontSize: 11,
+    fontSize: 9,
     fontFamily: "Inter_400Regular",
-    opacity: 0.8,
+    opacity: 0.75,
   },
-  rightPanel: {
-    flex: 1,
+  rightSection: {
     alignItems: "flex-end",
-    gap: 4,
+    gap: 3,
   },
   whipRow: {
     flexDirection: "row",
-    gap: 2,
+    gap: 1,
   },
   star: {
-    fontSize: 12,
+    fontSize: 10,
   },
   actBadge: {
     borderWidth: 1,
     borderRadius: 4,
-    paddingHorizontal: 6,
+    paddingHorizontal: 5,
     paddingVertical: 1,
   },
   actText: {
-    fontSize: 9,
+    fontSize: 8,
     fontFamily: "Inter_700Bold",
     letterSpacing: 1,
   },
