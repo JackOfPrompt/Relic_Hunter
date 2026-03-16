@@ -1,0 +1,194 @@
+PROJECT: Relic Hunter — Mobile Action Platformer Game
+TECH STACK: HTML5 + Phaser 3.60 + Vanilla JS (no framework, no backend, no build tools)
+TARGET: Google Play Store via PWA/TWA + Browser play
+
+=== CORE RULES ===
+- Zero backend. Everything runs in the browser.
+- No signup. Player hits index.html and plays immediately.
+- All progress saved to localStorage via SaveManager.js
+- All audio generated via Web Audio API (no audio files needed)
+- All graphics drawn via Phaser Graphics API / Canvas (no image files needed)
+- Single HTML entry point. Phaser loaded via CDN.
+- Portrait mode (480x800). Mobile-first with on-screen buttons.
+- PWA-ready: manifest.json + service-worker.js included
+
+=== FILE STRUCTURE ===
+relic-hunter/
+├── index.html
+├── manifest.json
+├── service-worker.js
+├── .replit
+├── styles/main.css
+└── js/
+    ├── main.js
+    ├── utils/SaveManager.js
+    ├── utils/AudioManager.js
+    ├── entities/Player.js
+    ├── entities/Enemy.js
+    ├── entities/Whip.js
+    └── scenes/
+        ├── BootScene.js
+        ├── MenuScene.js
+        ├── GameScene.js
+        ├── HUDScene.js
+        └── BossScene.js
+
+=== GAME OVERVIEW ===
+Character: "Relic Hunter" — adventure archaeologist with fedora hat
+Gameplay: Side-scrolling action platformer (Swordigo-style)
+Controls:
+  Desktop: Arrow/WASD move, Space/W jump, X whip, Z spin whip, F shoot, S slide
+  Mobile: On-screen D-pad left/right + JUMP/WHIP/SHOOT buttons + swipe gestures
+
+=== 4 WORLDS (each has 3 Acts + 1 Boss Arena) ===
+
+WORLD 1 — Egyptian Tomb
+  Theme: Sandy corridors, torchlit walls, hieroglyphs
+  Enemies: Mummy, Skeleton, Guard
+  Traps: Spike pits, rolling boulders, collapsing floors
+  Parallax BG: Pyramids silhouette + torch flames + hieroglyph columns
+  Boss: BELLOQ — Summons orb projectiles, 3 phases, staff weapon
+  Boss Arena: Golden chamber with Ark of the Covenant glow
+
+WORLD 2 — Temple of Doom
+  Theme: Lava rivers, chain bridges, sacrifice altars, dark red
+  Enemies: Cultist, Thug
+  Traps: Lava pits, fire traps, hanging chains
+  Parallax BG: Lava rivers, temple pillars, hanging chains
+  Boss: MOLA RAM — Fire wave attacks, heart-rip grab, rage phase
+  Boss Arena: Circular lava-surrounded platform
+
+WORLD 3 — Castle Brunwald
+  Theme: Medieval stone, night sky, moonlit battlements
+  Enemies: Soldier, Knight (armored, near-invincible)
+  Traps: Arrow slits, fire spreading walls
+  Parallax BG: Castle walls, moon, starfield, torch windows
+  Boss: THE BARON — Sword beam slashes, vertical slash phase 2
+  Boss Arena: Castle great hall with battlements at top
+
+WORLD 4 — Crystal Jungle
+  Theme: Bioluminescent plants, ancient alien ruins, glowing crystals
+  Enemies: Tribal, Golem
+  Traps: Crystal energy beams, quicksand
+  Parallax BG: Dense foliage layers, glowing crystal pillars, bio-plants
+  Boss: CRYSTAL TITAN — Crystal shards, stomp shockwave, color-shift phases
+  Boss Arena: Crystal temple with glowing rune floor
+
+=== WHIP SYSTEM (Whip.js) ===
+Level 1: Basic leather crack — forward lash, 180px range, 15 dmg
+Level 2: +Range to 210px, faster swing
+Level 3: Fire-tipped — 240px, 28 dmg, burn effect
+Level 4: Double crack — left + right simultaneously, 270px
+Level 5: Electric whip — 320px, 60 dmg, chain lightning to nearby enemies
+
+Moves:
+- Tap WHIP: forward crack (extends then retracts with physics curve)
+- Hold WHIP (1.5s): 360° spin — damages all nearby enemies
+- WHIP near ceiling hook: grapple swing across gap
+- WHIP on enemy weapon hand: disarm
+- WHIP on trap mechanism: disable trap remotely
+
+Visual: Segmented rope drawn with sine wave curve, glowing tip spark, 
+        color changes per level (brown → gold → electric blue)
+
+=== PLAYER (Player.js) ===
+Illustrated cartoon style:
+- Khaki shirt, brown trousers, leather boots
+- Iconic fedora hat (dark brown with band)
+- Stubble face, determined expression
+- Whip coiled at belt
+- Run animation: 4-frame leg cycle
+- Jump: body rises, legs tuck
+- Slide: body lowers to 55% height
+- Attack: arm extends in whip direction
+
+Stats: 100 HP, 6 bullets max ammo, 220 speed, 520 jump force
+Double jump supported. Invincibility frames after hit (1200ms).
+
+=== ENEMIES (Enemy.js) ===
+Each with: patrol AI → aggro chase → melee attack → knockback reaction
+
+Mummy:     40hp  Bandage-wrapped, green glowing eyes
+Skeleton:  30hp  Exposed ribs/spine, dark eye sockets  
+Guard:     60hp  Red tunic, sword
+Cultist:   50hp  Red robe, torch weapon, glowing eyes
+Thug:      80hp  Shirtless, powerful melee
+Soldier:   55hp  Military green uniform, rifle
+Knight:   100hp  Full plate armor, sword + shield
+Tribal:    45hp  Jungle warrior, fast
+Golem:    120hp  Stone body with crystal eyes, slow but massive
+
+All enemies: HP bar shown only when damaged, death explosion particles,
+             coin drop on death, 15% chance health pack drop
+
+=== AUDIO (AudioManager.js) ===
+All procedural via Web Audio API oscillators — no files needed
+
+Music themes (looped note sequences):
+- menu:    Slow sine, 100bpm — mysterious feel
+- world1:  Sawtooth, 140bpm — Egyptian adventure
+- world2:  Square wave, 160bpm — intense/dark
+- world3:  Triangle, 130bpm — medieval
+- world4:  Sawtooth, 150bpm — exotic/alien
+- boss:    Square wave, 180bpm — urgent/intense
+- gameover: Slow sine descent
+- victory: Fast sine ascent
+
+SFX: whip crack, jump, hit, coin pickup, death, shoot, relic found, boss hit
+
+=== HUD (HUDScene.js) ===
+Runs as parallel Phaser scene over GameScene:
+- HP bar: top-left, color shifts green→orange→red, flashes at <25%
+- Ammo: ●●●●●● dots, greys out as spent
+- Coin counter: center top with 💰 icon
+- Score: top-right
+- Whip level: ★ stars bottom-right
+- Combo: center screen flash when 3+ kills in sequence
+- Act titles: animated text when ACT changes
+- Boss HP bar: full-width at top during boss fights
+
+=== SAVE SYSTEM (SaveManager.js) ===
+localStorage key: 'relic_hunter_save'
+Saves: coins, artifacts collected, worlds unlocked [bool x4],
+       whip level (1-5), high scores [int x4], total kills,
+       bosses defeated [], audio settings
+
+=== PROGRESSION FLOW ===
+Menu → Select World → ACT I (exploration, 35s) → ACT II (enemy surge, 30s)
+    → ACT III (escape run, 20s) → Boss Arena → Victory/Defeat
+    → Next world unlocked → Back to menu
+
+Score system: 100pts per kill + act multiplier + combo bonus
+High score saved per world. Stars (1-5) shown on victory.
+
+=== MONETIZATION (future) ===
+Cosmetic only — no pay to win:
+- Character skins (Cinzel Decorative styled shop screen)
+- Whip skins (visual only, same stats)
+- Season pass with exclusive maps
+- Optional ad for revive (30-second, never forced)
+NEVER sell: stat boosts, energy/stamina, pay-to-skip bosses, loot boxes
+
+=== PLAY STORE SEO METADATA ===
+Title: Relic Hunter - Adventure Platformer
+Short desc: Epic whip-action adventure! Explore tombs, temples & jungles. FREE!
+Keywords: adventure game, platformer, action game, whip game, temple explorer,
+          relic hunter, archaeology game, free game, offline game, no signup
+Category: Games > Action
+Rating: Everyone 10+
+Price: Free
+
+=== WHAT TO BUILD NEXT (future sessions) ===
+[ ] Scrolling shop screen (coin upgrade for whip levels + skins)
+[ ] Mine cart level segment (World 2 Act 2)
+[ ] Motorcycle chase level (World 3 Act 2)
+[ ] Grapple hook interaction (auto-detect ceiling hooks)
+[ ] Snake encounter (speed debuff, Indy panic animation)
+[ ] Boulder rolling escape sequence (World 1 Act 3)
+[ ] Animated sprite sheets (replace procedural drawing)
+[ ] Real icon PNGs (512x512 for Play Store)
+[ ] Screenshot generator (auto-capture menu + gameplay)
+[ ] Bubblewrap APK build script
+[ ] Leaderboard (shared via Firebase free tier)
+[ ] Achievement system
+[ ] World 5 bonus: "Venice Catacombs" with rat flood mechanic
