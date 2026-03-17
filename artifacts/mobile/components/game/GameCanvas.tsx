@@ -100,31 +100,83 @@ export function GameCanvas({ gameState, worldIndex, flashEffect }: Props) {
   ));
 
   const renderPlayer = () => {
-    const alpha = p.invincible ? (Math.floor(Date.now() / 80) % 2 === 0 ? 0.25 : 1) : 1;
-    const h = p.sliding ? p.h * 0.55 : p.h;
-    const yOff = p.sliding ? p.h * 0.45 : 0;
+    const now = Date.now();
+    const alpha = p.invincible ? (Math.floor(now / 80) % 2 === 0 ? 0.25 : 1) : 1;
+    const sliding = p.sliding;
+    const h = sliding ? p.h * 0.55 : p.h;
+    const yOff = sliding ? p.h * 0.45 : 0;
+    const cx = p.x + p.w / 2;
+    const facing = p.facing;
+
+    const isWalking = Math.abs(p.vx) > 0.5 && p.grounded && !sliding;
+    const wp = isWalking ? now / 90 : 0;
+    const legL = Math.sin(wp) * 5;
+    const legR = Math.sin(wp + Math.PI) * 5;
+    const armSwing = Math.sin(wp + Math.PI) * 4 * facing;
+
+    const headCY  = p.y + yOff + 9;
+    const bodyTop = p.y + yOff + 17;
+    const bodyBot = p.y + yOff + h - 12;
+    const bootBot = p.y + yOff + h;
 
     return (
       <G opacity={alpha}>
-        {/* Body */}
-        <Rect x={p.x + 5} y={p.y + yOff + 12} width={18} height={h - 20} fill="#8B6914" rx={3} />
-        {/* Legs */}
-        <Rect x={p.x + 5}  y={p.y + yOff + h - 14} width={7} height={10} fill="#5C3A1A" rx={2} />
-        <Rect x={p.x + 16} y={p.y + yOff + h - 14} width={7} height={10} fill="#5C3A1A" rx={2} />
-        {/* Boots */}
-        <Rect x={p.x + 3}  y={p.y + yOff + h - 7} width={9} height={5} fill="#3D2B1F" rx={2} />
-        <Rect x={p.x + 14} y={p.y + yOff + h - 7} width={9} height={5} fill="#3D2B1F" rx={2} />
-        {/* Head */}
-        <Circle cx={p.x + p.w/2} cy={p.y + yOff + 9} r={10} fill="#D4A574" />
-        {/* Fedora */}
-        <Rect x={p.x + 2} y={p.y + yOff + 3} width={24} height={4} fill="#3D2B0A" rx={2} />
-        <Rect x={p.x + 7} y={p.y + yOff - 1} width={14} height={7} fill="#2D1E0E" rx={2} />
-        {/* Eyes */}
-        <Circle cx={p.x + p.w/2 + (p.facing === 1 ? 2 : -2)} cy={p.y + yOff + 10} r={1.8} fill="#000" />
-        {/* Whip at belt */}
+        {/* ── LEGS ── */}
+        {sliding ? (
+          <Rect x={p.x + 2} y={p.y + yOff + h - 11} width={24} height={8} fill="#7A5C28" rx={3} />
+        ) : (
+          <>
+            <Rect x={cx - 12 + legL} y={bodyBot}     width={9} height={14} fill="#8B6830" rx={3} />
+            <Rect x={cx +  2 + legR} y={bodyBot}     width={9} height={14} fill="#7A5C28" rx={3} />
+            <Rect x={cx - 14 + legL} y={bootBot - 7} width={13} height={7} fill="#1E1008" rx={2} />
+            <Rect x={cx +   0 + legR} y={bootBot - 7} width={13} height={7} fill="#1E1008" rx={2} />
+          </>
+        )}
+
+        {/* ── JACKET ── */}
+        <Rect x={p.x + 4} y={bodyTop} width={20} height={bodyBot - bodyTop} fill="#5C3A14" rx={3} />
+        <Path d={`M${cx},${bodyTop+5} L${cx - facing*5},${bodyTop} L${p.x+4},${bodyTop+9}`}  fill="#7A5020" opacity={0.65} />
+        <Path d={`M${cx},${bodyTop+5} L${cx + facing*5},${bodyTop} L${p.x+24},${bodyTop+9}`} fill="#7A5020" opacity={0.45} />
+
+        {/* Belt + buckle */}
+        <Rect x={p.x + 4} y={bodyBot - 4} width={20} height={4} fill="#2D1A06" rx={1} />
+        <Rect x={cx - 3}  y={bodyBot - 5} width={6}  height={5} fill="#C8A020" rx={1} />
+
+        {/* Arm (whip side) */}
+        {!sliding && (
+          <Rect
+            x={facing === 1 ? p.x + 20 + armSwing : p.x + 2 - armSwing}
+            y={bodyTop + 2}
+            width={6} height={11} fill="#4A2E0A" rx={2}
+          />
+        )}
+
+        {/* ── HEAD ── */}
+        <Circle cx={cx}            cy={headCY}     r={9}   fill="#D4A574" />
+        <Circle cx={cx + facing*8} cy={headCY + 1} r={2.8} fill="#C49060" />
+        <Circle cx={cx + facing*3} cy={headCY + 1} r={1.9} fill="#1A1000" />
+        <Circle cx={cx + facing*2} cy={headCY}     r={0.7} fill="#FFFFFF" opacity={0.5} />
+        <Rect   x={cx - 4}         y={headCY + 4}  width={9} height={3} fill="#A07040" rx={2} opacity={0.35} />
+
+        {/* ── FEDORA ── */}
+        <Rect x={p.x - 1} y={headCY - 7} width={30} height={4}  fill="#1A1006" rx={2} />
+        <Rect x={p.x + 6} y={p.y + yOff} width={16} height={11} fill="#2A1A08" rx={3} />
+        <Rect x={p.x + 9} y={p.y + yOff} width={10} height={3}  fill="#1A1006" rx={1} />
+        <Rect x={p.x + 6} y={headCY - 7} width={16} height={2}  fill="#0D0804" />
+        <Rect x={p.x + 2} y={headCY - 7} width={11} height={1}  fill="#6B4822" opacity={0.45} rx={1} />
+
+        {/* ── WHIP COIL AT HIP (idle) ── */}
         {!gameState.whip.active && (
-          <Path d={`M${p.x + (p.facing === 1 ? p.w - 3 : 3)},${p.y + yOff + 20} Q${p.x + (p.facing === 1 ? p.w + 6 : -6)},${p.y + yOff + 24} ${p.x + (p.facing === 1 ? p.w - 1 : 1)},${p.y + yOff + 30}`}
-            stroke="#8B4513" strokeWidth={1.8} fill="none" />
+          <G>
+            <Path
+              d={`M${facing===1?p.x+22:p.x+6},${bodyBot-2} Q${facing===1?p.x+29:p.x-1},${bodyBot+5} ${facing===1?p.x+25:p.x+3},${bodyBot+10}`}
+              stroke="#8B4513" strokeWidth={2} fill="none" strokeLinecap="round"
+            />
+            <Path
+              d={`M${facing===1?p.x+25:p.x+3},${bodyBot+10} Q${facing===1?p.x+20:p.x+8},${bodyBot+15} ${facing===1?p.x+22:p.x+6},${bodyBot+8}`}
+              stroke="#6B3510" strokeWidth={1.5} fill="none" strokeLinecap="round"
+            />
+          </G>
         )}
       </G>
     );
@@ -133,23 +185,66 @@ export function GameCanvas({ gameState, worldIndex, flashEffect }: Props) {
   const renderWhip = () => {
     if (!gameState.whip.active) return null;
     const wh = gameState.whip;
-    const segments = 8;
-    let pathD = `M${wh.x},${wh.y}`;
-    for (let i = 1; i <= segments; i++) {
-      const t = i / segments;
-      const angle = wh.spin ? wh.angle + t * Math.PI * 2 : wh.angle;
-      const sineOff = wh.spin ? 0 : Math.sin(t * Math.PI) * 12;
-      const wx = wh.x + Math.cos(angle) * wh.reach * t - Math.sin(angle) * sineOff;
-      const wy = wh.y + Math.sin(angle) * wh.reach * t + Math.cos(angle) * sineOff * 0.5;
-      pathD += ` L${wx},${wy}`;
+    const now = Date.now();
+    const SEGS = 14;
+
+    const whipLv = wh.reach > 220 ? 5 : wh.reach > 185 ? 4 : wh.reach > 150 ? 3 : wh.reach > 115 ? 2 : 1;
+    const glowColor = whipLv >= 5 ? "#00FFFF" : whipLv >= 4 ? "#BB44FF" : whipLv >= 3 ? "#FFD700" : wh.color;
+    const ropeColor = whipLv >= 5 ? "#003344" : whipLv >= 4 ? "#220044" : "#5C2E0A";
+
+    const pts: [number, number][] = [];
+    const perpX = -Math.sin(wh.angle);
+    const perpY =  Math.cos(wh.angle);
+
+    for (let i = 0; i <= SEGS; i++) {
+      const t = i / SEGS;
+      const wave = wh.spin
+        ? Math.sin(t * Math.PI * 3 + now * 0.012) * 9 * (1 - t * 0.4)
+        : Math.sin(t * Math.PI * 1.9) * 14 * (1 - t * 0.65);
+      pts.push([
+        wh.x + Math.cos(wh.angle) * wh.reach * t + perpX * wave,
+        wh.y + Math.sin(wh.angle) * wh.reach * t + perpY * wave,
+      ]);
     }
-    const tipX = wh.x + Math.cos(wh.angle) * wh.reach;
-    const tipY = wh.y + Math.sin(wh.angle) * wh.reach;
+
+    let pathD = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      pathD += ` L${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`;
+    }
+
+    const tipX = pts[SEGS][0];
+    const tipY = pts[SEGS][1];
+    const pulse = 0.72 + 0.28 * Math.sin(now * 0.025);
+
     return (
       <G>
-        <Path d={pathD} stroke={wh.color} strokeWidth={2.5} fill="none" strokeLinecap="round" />
-        <Circle cx={tipX} cy={tipY} r={4} fill={wh.color} opacity={0.9} />
-        <Circle cx={tipX} cy={tipY} r={7} fill={wh.color} opacity={0.3} />
+        {/* Soft outer glow */}
+        <Path d={pathD} stroke={glowColor} strokeWidth={11} fill="none" opacity={0.06} strokeLinecap="round" />
+        <Path d={pathD} stroke={glowColor} strokeWidth={6}  fill="none" opacity={0.13} strokeLinecap="round" />
+        {/* Rope core */}
+        <Path d={pathD} stroke={ropeColor} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={pathD} stroke={wh.color}  strokeWidth={1.6} fill="none" opacity={0.8} strokeLinecap="round" strokeLinejoin="round" />
+
+        {/* Tip glow rings */}
+        <Circle cx={tipX} cy={tipY} r={15} fill={glowColor} opacity={0.07 * pulse} />
+        <Circle cx={tipX} cy={tipY} r={9}  fill={glowColor} opacity={0.20 * pulse} />
+        <Circle cx={tipX} cy={tipY} r={5}  fill={glowColor} opacity={0.60} />
+        <Circle cx={tipX} cy={tipY} r={2}  fill="#FFFFFF"   opacity={0.95} />
+
+        {/* Crackling star-burst at tip */}
+        {[0,1,2,3,4,5,6,7].map((i) => {
+          const a = (i / 8) * Math.PI * 2 + wh.angle + now * 0.006;
+          const len = 6 + (i % 3) * 5;
+          return (
+            <Line key={i}
+              x1={tipX} y1={tipY}
+              x2={tipX + Math.cos(a) * len * pulse}
+              y2={tipY + Math.sin(a) * len * pulse}
+              stroke={glowColor} strokeWidth={1.3}
+              opacity={0.55 * pulse}
+            />
+          );
+        })}
       </G>
     );
   };

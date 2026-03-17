@@ -8,6 +8,7 @@ import { Controls } from "@/components/game/Controls";
 import { createInitialState, stepGame, GameState, Controls as ControlsType } from "@/engine/GameEngine";
 import { useGame } from "@/context/GameContext";
 import { WORLDS, GAME_WIDTH, GAME_HEIGHT } from "@/constants/GameConfig";
+import { soundEngine } from "@/utils/SoundEngine";
 
 const { width: DW, height: DH } = Dimensions.get("window");
 const SW = Math.max(DW, DH);
@@ -34,30 +35,48 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
     jumpConsumed: false, whipConsumed: false, shootConsumed: false,
   });
 
-  const gameStateRef = useRef(gameState);
-  const animRef = useRef<number | null>(null);
-  const prevHpRef = useRef(100);
+  const gameStateRef   = useRef(gameState);
+  const animRef        = useRef<number | null>(null);
+  const prevHpRef      = useRef(100);
+  const prevCoinsRef   = useRef(0);
+  const prevAliveRef   = useRef<number>(0);
 
   gameStateRef.current = gameState;
+
+  useEffect(() => {
+    soundEngine.startMusic();
+    return () => { soundEngine.stopMusic(); };
+  }, []);
 
   const gameLoop = useCallback(() => {
     const ctrl = { ...controlsRef.current };
     const next = stepGame(gameStateRef.current, ctrl);
 
-    controlsRef.current.jumpConsumed = ctrl.jump;
-    controlsRef.current.whipConsumed = ctrl.whip;
+    controlsRef.current.jumpConsumed  = ctrl.jump;
+    controlsRef.current.whipConsumed  = ctrl.whip;
     controlsRef.current.shootConsumed = ctrl.shoot;
 
     if (next.player.hp < prevHpRef.current) {
       setFlashEffect(true);
       setTimeout(() => setFlashEffect(false), 120);
+      soundEngine.playHit();
       if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     }
     prevHpRef.current = next.player.hp;
 
+    if (next.coins > prevCoinsRef.current) {
+      soundEngine.playCoin();
+      prevCoinsRef.current = next.coins;
+    }
+
+    const aliveCount = next.enemies.filter((e: any) => e.alive).length;
+    if (aliveCount < prevAliveRef.current) soundEngine.playEnemyDeath();
+    prevAliveRef.current = aliveCount;
+
     setGameState(next);
 
     if (!next.player.alive || !next.running) {
+      soundEngine.stopMusic();
       if (next.bossMode) {
         onBossMode(next);
       } else {
@@ -81,6 +100,8 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
   }, []);
 
   const handleJump = useCallback(() => {
+    soundEngine.resume();
+    soundEngine.playJump();
     controlsRef.current.jump = true;
     controlsRef.current.jumpConsumed = false;
     setTimeout(() => { controlsRef.current.jump = false; }, 80);
@@ -88,6 +109,8 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
   }, []);
 
   const handleWhip = useCallback(() => {
+    soundEngine.resume();
+    soundEngine.playWhipCrack();
     controlsRef.current.whip = true;
     controlsRef.current.whipConsumed = false;
     setTimeout(() => { controlsRef.current.whip = false; }, 60);
@@ -95,6 +118,8 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
   }, []);
 
   const handleShoot = useCallback(() => {
+    soundEngine.resume();
+    soundEngine.playShoot();
     controlsRef.current.shoot = true;
     controlsRef.current.shootConsumed = false;
     setTimeout(() => { controlsRef.current.shoot = false; }, 60);
