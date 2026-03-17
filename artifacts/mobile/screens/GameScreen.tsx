@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
-  const { selectedWorld, saveData, updateSave } = useGame();
+  const { selectedWorld, saveData } = useGame();
   const world = WORLDS[selectedWorld] ?? WORLDS[0];
 
   const [gameState, setGameState] = useState<GameState>(() =>
