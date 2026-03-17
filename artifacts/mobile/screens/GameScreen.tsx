@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
-  const { selectedWorld, saveData } = useGame();
+  const { selectedWorld, saveData, updateSave } = useGame();
   const world = WORLDS[selectedWorld] ?? WORLDS[0];
 
   const [gameState, setGameState] = useState<GameState>(() =>
@@ -43,10 +43,16 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
 
   gameStateRef.current = gameState;
 
+  const musicStartedRef = useRef(false);
+
   useEffect(() => {
-    soundEngine.startMusic();
-    return () => { soundEngine.stopMusic(); };
-  }, []);
+    if (saveData.audioOn) {
+      soundEngine.resume();
+      soundEngine.startMusic();
+      musicStartedRef.current = true;
+    }
+    return () => { soundEngine.stopMusic(); musicStartedRef.current = false; };
+  }, [saveData.audioOn]);
 
   const gameLoop = useCallback(() => {
     const ctrl = { ...controlsRef.current };
@@ -59,18 +65,18 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
     if (next.player.hp < prevHpRef.current) {
       setFlashEffect(true);
       setTimeout(() => setFlashEffect(false), 120);
-      soundEngine.playHit();
+      if (saveData.audioOn) soundEngine.playHit();
       if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     }
     prevHpRef.current = next.player.hp;
 
     if (next.coins > prevCoinsRef.current) {
-      soundEngine.playCoin();
+      if (saveData.audioOn) soundEngine.playCoin();
       prevCoinsRef.current = next.coins;
     }
 
     const aliveCount = next.enemies.filter((e: any) => e.alive).length;
-    if (aliveCount < prevAliveRef.current) soundEngine.playEnemyDeath();
+    if (aliveCount < prevAliveRef.current && saveData.audioOn) soundEngine.playEnemyDeath();
     prevAliveRef.current = aliveCount;
 
     setGameState(next);
@@ -86,7 +92,7 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
     }
 
     animRef.current = requestAnimationFrame(gameLoop);
-  }, [onBossMode, onGameOver]);
+  }, [onBossMode, onGameOver, saveData.audioOn]);
 
   useEffect(() => {
     animRef.current = requestAnimationFrame(gameLoop);
@@ -99,31 +105,41 @@ export function GameScreen({ onBossMode, onGameOver, onPause }: Props) {
     controlsRef.current = { ...controlsRef.current, ...ctrl };
   }, []);
 
+  const ensureMusicPlaying = useCallback(() => {
+    if (saveData.audioOn && !musicStartedRef.current) {
+      soundEngine.resume();
+      soundEngine.startMusic();
+      musicStartedRef.current = true;
+    } else if (saveData.audioOn) {
+      soundEngine.resume();
+    }
+  }, [saveData.audioOn]);
+
   const handleJump = useCallback(() => {
-    soundEngine.resume();
-    soundEngine.playJump();
+    ensureMusicPlaying();
+    if (saveData.audioOn) soundEngine.playJump();
     controlsRef.current.jump = true;
     controlsRef.current.jumpConsumed = false;
     setTimeout(() => { controlsRef.current.jump = false; }, 80);
     if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
-  }, []);
+  }, [saveData.audioOn, ensureMusicPlaying]);
 
   const handleWhip = useCallback(() => {
-    soundEngine.resume();
-    soundEngine.playWhipCrack();
+    ensureMusicPlaying();
+    if (saveData.audioOn) soundEngine.playWhipCrack();
     controlsRef.current.whip = true;
     controlsRef.current.whipConsumed = false;
     setTimeout(() => { controlsRef.current.whip = false; }, 60);
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-  }, []);
+  }, [saveData.audioOn, ensureMusicPlaying]);
 
   const handleShoot = useCallback(() => {
-    soundEngine.resume();
-    soundEngine.playShoot();
+    ensureMusicPlaying();
+    if (saveData.audioOn) soundEngine.playShoot();
     controlsRef.current.shoot = true;
     controlsRef.current.shootConsumed = false;
     setTimeout(() => { controlsRef.current.shoot = false; }, 60);
-  }, []);
+  }, [saveData.audioOn, ensureMusicPlaying]);
 
   return (
     <View style={[styles.container, { backgroundColor: world.bgColor }]}>

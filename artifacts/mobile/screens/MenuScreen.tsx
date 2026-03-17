@@ -10,7 +10,7 @@ const SW = Math.max(DW, DH);
 const SH = Math.min(DW, DH);
 
 export function MenuScreen() {
-  const { setScreen, saveData, loadSave } = useGame();
+  const { setScreen, saveData, loadSave, updateSave } = useGame();
   const insets = useSafeAreaInsets();
   const pulse = useRef(new Animated.Value(1)).current;
   const [tick, setTick] = useState(0);
@@ -125,8 +125,8 @@ export function MenuScreen() {
 
         {/* Secondary buttons */}
         <View style={styles.secondaryRow}>
-          <Pressable style={styles.secondaryBtn}>
-            <Feather name="volume-2" size={17} color={saveData.audioOn ? "#F5C842" : "#555"} />
+          <Pressable style={styles.secondaryBtn} onPress={() => updateSave({ audioOn: !saveData.audioOn })}>
+            <Feather name={saveData.audioOn ? "volume-2" : "volume-x"} size={17} color={saveData.audioOn ? "#F5C842" : "#555"} />
           </Pressable>
           <Pressable style={styles.secondaryBtn}>
             <Feather name="info" size={17} color="#8B7355" />
