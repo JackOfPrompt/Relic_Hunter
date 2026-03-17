@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "D3K4EuBMyQpkLDrSU9iF5"
+uri = "file://artifacts/mobile/STORE_LISTINGS.md"
+type = "text"
+title = "Relic Hunter — Store Listings & SEO Copy"

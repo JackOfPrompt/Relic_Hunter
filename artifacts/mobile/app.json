@@ -5,26 +5,56 @@
     "version": "1.0.0",
     "orientation": "landscape",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "relic-hunter",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "backgroundColor": "#1a0a00",
+    "description": "Crack the whip across 4 epic worlds! Battle mummies, cultists, knights, and stone golems as a globe-trotting archaeologist in this action-packed retro platformer. Upgrade your whip, defeat legendary bosses, and claim the relics.",
+    "primaryColor": "#F5C842",
+    "keywords": [
+      "action platformer",
+      "adventure game",
+      "whip game",
+      "archaeology",
+      "treasure hunter",
+      "boss fight",
+      "side scroller",
+      "retro platformer",
+      "offline game",
+      "arcade"
+    ],
     "splash": {
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#1a0a00"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.relichunter.app",
+      "buildNumber": "1",
+      "requireFullScreen": true,
+      "infoPlist": {
+        "UIRequiresFullScreen": true,
+        "NSCameraUsageDescription": "Not used.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.relichunter.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#1a0a00"
       }
     },
     "web": {
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/icon.png",
+      "name": "Relic Hunter — Action Platformer",
+      "shortName": "Relic Hunter",
+      "description": "Crack the whip across 4 epic worlds! Retro action platformer with boss fights, upgradeable weapons, and touch D-pad controls.",
+      "lang": "en",
+      "themeColor": "#F5C842",
+      "backgroundColor": "#1a0a00"
     },
     "plugins": [
       [
